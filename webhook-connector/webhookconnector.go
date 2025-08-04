@@ -27,7 +27,7 @@ func main() {
 
 	for {
 		lines = run(webUrl, localUrl, lines)
-		time.Sleep(2 * time.Second)
+		time.Sleep(5 * time.Second)
 	}
 }
 
@@ -41,7 +41,8 @@ func run(webUrl string, localUrl string, lines int) int {
 
 	body, err := io.ReadAll(response.Body)
 	if err != nil {
-		panic(err)
+		fmt.Println(err)
+		return lines
 	}
 
 	if (len(os.Args) <= 2 || os.Args[2] != "--all") && lines == 0 {
@@ -61,13 +62,15 @@ func run(webUrl string, localUrl string, lines int) int {
 		fmt.Println("Enviando requisição: " + fmt.Sprint(index+1) + " / " + fmt.Sprint(len(toSend)))
 		request, err := http.NewRequest("POST", localUrl, strings.NewReader(regBody.FindStringSubmatch(data)[1]))
 		if err != nil {
-			panic(err)
+			fmt.Println(err)
+			return lines
 		}
 
 		var headers map[string]string
 		err = json.Unmarshal([]byte(regHeaders.FindStringSubmatch(data)[1]), &headers)
 		if err != nil {
-			panic(err)
+			fmt.Println(err)
+			return lines
 		}
 		for key, value := range headers {
 			request.Header.Add(key, value)
@@ -76,7 +79,8 @@ func run(webUrl string, localUrl string, lines int) int {
 		client := http.Client{}
 		resp, err := client.Do(request)
 		if err != nil {
-			panic(err)
+			fmt.Println(err)
+			return lines
 		}
 
 		fmt.Println("Resposta: " + resp.Status)
