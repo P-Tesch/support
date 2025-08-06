@@ -35,7 +35,8 @@ func run(webUrl string, localUrl string, lines int) int {
 	fmt.Println("Buscando...")
 	response, err := http.Get(webUrl)
 	if err != nil {
-		panic(err)
+		fmt.Println(err)
+		return lines
 	}
 	defer response.Body.Close()
 
