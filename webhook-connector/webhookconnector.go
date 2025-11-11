@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"regexp"
@@ -16,9 +17,24 @@ func main() {
 		fmt.Println(
 			"Uso: ./webhookconnector [*local-url] [opts]\n",
 			"opts: Parâmetros optionais\n",
-			"	--all: Envia todas as requisições já existentes no arquivo, senão envia apenas requisições recebidas a partir do início do script",
+			"	--all: Envia todas as requisições já existentes no arquivo, senão envia apenas requisições recebidas a partir do início do script\n",
+			"   --header=\"{data}\": Adiciona um header extra à requisição",
 		)
 		os.Exit(1)
+	}
+
+	all := false
+	headers := make(map[string]string)
+	for _, value := range os.Args {
+		if value == "--all" {
+			all = true
+		}
+
+		if strings.HasPrefix(value, "--header") {
+			reg := regexp.MustCompile(`^--header=([^=]*)=(.*)$`)
+			matches := reg.FindStringSubmatch(value)
+			headers[string(matches[1])] = string(matches[2])
+		}
 	}
 
 	webUrl := "https://backstage.digital/webhook/log/request-" + time.Now().Format("20060102") + ".txt"
@@ -26,12 +42,12 @@ func main() {
 	lines := 0
 
 	for {
-		lines = run(webUrl, localUrl, lines)
+		lines = run(webUrl, localUrl, lines, all, headers)
 		time.Sleep(5 * time.Second)
 	}
 }
 
-func run(webUrl string, localUrl string, lines int) int {
+func run(webUrl string, localUrl string, lines int, all bool, extraHeaders map[string]string) int {
 	fmt.Println("Buscando...")
 	response, err := http.Get(webUrl)
 	if err != nil {
@@ -46,7 +62,7 @@ func run(webUrl string, localUrl string, lines int) int {
 		return lines
 	}
 
-	if (len(os.Args) <= 2 || os.Args[2] != "--all") && lines == 0 {
+	if (len(os.Args) <= 2 || !all) && lines == 0 {
 		return len(strings.Split(string(body), "\n"))
 	}
 
@@ -69,6 +85,9 @@ func run(webUrl string, localUrl string, lines int) int {
 
 		var headers map[string]string
 		err = json.Unmarshal([]byte(regHeaders.FindStringSubmatch(data)[1]), &headers)
+
+		maps.Copy(headers, extraHeaders)
+
 		if err != nil {
 			fmt.Println(err)
 			return lines
