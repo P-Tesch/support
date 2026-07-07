@@ -1,0 +1,65 @@
+hosts:
+    homologation:
+        release-path: /home/test/data
+        deploy-path: /home/test/data/deploy
+        local-path: /Users/user/projects/project
+        branch: homologation
+        env: hml
+
+tasks:
+    server: 
+        release-path: /application
+        deploy-path: /application
+        local-path: /server
+        shared: 
+            - from: /storage
+              to: /storage
+
+            - from: /.env
+              to: /.env
+        steps:
+            - copy:
+                from: .
+                to: .
+
+            - command: composer install --no-dev --optimize-autoloader
+              target: remote
+              description: Instalando dependencias
+
+            - command: php artisan migrate
+              target: remote
+              description: Rodando migrations
+
+            - command: php artisan config:clear
+              target: remote
+              description: Limpando cache de configurações do Laravel
+
+            - command: php artisan optimize
+              target: remote
+              description: Otimizando Laravel
+
+            - command: php artisan filament:optimize
+              target: remote
+              description: Otimizando Filament
+        after:
+            - command: php artisan storage:link
+              target: remote
+              description: Criando link simbólico de armazenamento
+
+    front:
+        release-path: /front
+        deploy-path: /front
+        local-path: /front
+        steps: 
+            - command: npm i
+              target: local
+              description: Instalando dependencias
+
+            - command: npm run build:{{env}}
+              target: local
+              description: Build
+
+            - copy: 
+                from: /dist
+                to: .
+                

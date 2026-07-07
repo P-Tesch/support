@@ -1,0 +1,6 @@
+hosts:
+    homologation:
+        address: localhost
+        port: 2222
+        password: test123
+        user: test
