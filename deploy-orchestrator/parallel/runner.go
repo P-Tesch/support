@@ -162,7 +162,7 @@ func ensureSharedSource(client *sftp.Client, from, source string) error {
 	}
 
 	info, err := os.Stat(source)
-	if err != nil || info.IsDir() {
+	if err == nil && info.IsDir() {
 		return client.MkdirAll(from)
 	}
 
@@ -170,7 +170,20 @@ func ensureSharedSource(client *sftp.Client, from, source string) error {
 		return err
 	}
 
-	return copyRemoteFile(client, source, from)
+	if err == nil {
+		return copyRemoteFile(client, source, from)
+	}
+
+	return createEmptyRemoteFile(client, from)
+}
+
+func createEmptyRemoteFile(client *sftp.Client, dst string) error {
+	f, err := client.Create(dst)
+	if err != nil {
+		return err
+	}
+
+	return f.Close()
 }
 
 func (r *Runner) runCopy(step config.Step, task config.TaskConfig, taskName string) error {
