@@ -211,16 +211,25 @@ hosts:
         port: 2222
         user: test
         password: test123
+    production:
+        address: 203.0.113.10
+        port: 22
+        user: deploy
+        key: ~/.ssh/id_ed25519
+        passphrase: minha-senha # apenas se a chave for criptografada
 ```
 
-| Campo      | Obrigatório | Descrição                                                                 |
-|------------|:-----------:|-------------------------------------------------------------------------|
-| `address`  | sim         | Endereço/IP do servidor SSH.                                            |
-| `port`     | não         | Porta SSH (padrão usual: `22`).                                         |
-| `user`     | sim         | Usuário SSH.                                                             |
-| `password` | não*        | Senha para autenticação SSH.                                             |
+| Campo        | Obrigatório | Descrição                                                                 |
+|--------------|:-----------:|-------------------------------------------------------------------------|
+| `address`    | sim         | Endereço/IP do servidor SSH.                                            |
+| `port`       | não         | Porta SSH (padrão usual: `22`).                                         |
+| `user`       | sim         | Usuário SSH.                                                             |
+| `password`   | não*        | Senha para autenticação SSH.                                             |
+| `key`        | não*        | Caminho da chave privada SSH (aceita `~/`, ex.: `~/.ssh/id_ed25519`).    |
+| `passphrase` | não         | Passphrase da chave privada, se ela for criptografada.                   |
 
-`*` — é necessário informar `password`.
+`*` — é necessário informar `key`, `password` ou ambos. Se os dois forem informados, a
+autenticação por chave é tentada primeiro e a senha é usada como alternativa.
 
 Cada entrada em `ssh.yaml` deve usar o **mesmo nome de host** presente em `deploy.yaml`
 (`hosts.<nome>`); o conteúdo de `ssh.yaml` é mesclado no `HostConfig` correspondente ao

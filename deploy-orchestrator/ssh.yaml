@@ -4,3 +4,5 @@ hosts:
         port: 2222
         password: test123
         user: test
+        key: ~/.ssh/key.pem
+        passphrase: 123

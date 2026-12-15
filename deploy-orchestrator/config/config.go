@@ -22,11 +22,12 @@ type HostConfig struct {
 }
 
 type SSHConfig struct {
-	Address  string `yaml:"address"`
-	User     string `yaml:"user,omitempty"`
-	Port     int    `yaml:"port,omitempty"`
-	Password string `yaml:"password,omitempty"`
-	Key      string `yaml:"key,omitempty"`
+	Address    string `yaml:"address"`
+	User       string `yaml:"user,omitempty"`
+	Port       int    `yaml:"port,omitempty"`
+	Password   string `yaml:"password,omitempty"`
+	Key        string `yaml:"key,omitempty"`
+	Passphrase string `yaml:"passphrase,omitempty"`
 }
 
 type TaskConfig struct {

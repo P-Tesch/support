@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/P-Tesch/deploy-orchestrator/components"
@@ -191,11 +193,27 @@ func buildSSH(host config.HostConfig) (*ssh.Client, error) {
 		return nil, errors.New("SSH não configurado para o host")
 	}
 
+	auth := []ssh.AuthMethod{}
+
+	if host.SSH.Key != "" {
+		signer, err := loadSSHKey(host.SSH.Key, host.SSH.Passphrase)
+		if err != nil {
+			return nil, err
+		}
+		auth = append(auth, ssh.PublicKeys(signer))
+	}
+
+	if host.SSH.Password != "" {
+		auth = append(auth, ssh.Password(host.SSH.Password))
+	}
+
+	if len(auth) == 0 {
+		return nil, errors.New("SSH sem método de autenticação: informe 'key' ou 'password'")
+	}
+
 	clientConf := &ssh.ClientConfig{
-		User: host.SSH.User,
-		Auth: []ssh.AuthMethod{
-			ssh.Password(host.SSH.Password),
-		},
+		User:            host.SSH.User,
+		Auth:            auth,
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	}
 
@@ -205,6 +223,38 @@ func buildSSH(host config.HostConfig) (*ssh.Client, error) {
 	}
 
 	return client, nil
+}
+
+func loadSSHKey(path string, passphrase string) (ssh.Signer, error) {
+	if path == "~" || strings.HasPrefix(path, "~/") {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, fmt.Errorf("falha ao resolver diretório home para a chave SSH: %w", err)
+		}
+		path = filepath.Join(home, strings.TrimPrefix(path, "~"))
+	}
+
+	keyBytes, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("falha ao ler chave SSH %s: %w", path, err)
+	}
+
+	var signer ssh.Signer
+	if passphrase != "" {
+		signer, err = ssh.ParsePrivateKeyWithPassphrase(keyBytes, []byte(passphrase))
+	} else {
+		signer, err = ssh.ParsePrivateKey(keyBytes)
+	}
+
+	var missing *ssh.PassphraseMissingError
+	if errors.As(err, &missing) {
+		return nil, fmt.Errorf("chave SSH %s é criptografada: informe 'passphrase' no ssh.yaml", path)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("falha ao interpretar chave SSH %s: %w", path, err)
+	}
+
+	return signer, nil
 }
 
 func symlink(task config.TaskConfig, host config.HostConfig, sshClient *ssh.Client) error {
